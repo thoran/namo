@@ -641,6 +641,13 @@ describe Namo do
         ]
       end
     end
+
+    context "neither names nor selections" do
+      it "holds its rows in an Array of its own" do
+        _(sales[].data).must_equal sales.data
+        _(sales[].data).wont_be_same_as sales.data
+      end
+    end
   end
 
   describe "#[]= formulae" do

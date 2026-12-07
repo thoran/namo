@@ -59,7 +59,7 @@ class Namo
   end
 
   def [](*names, **selections)
-    rows = selections.any? ? selected(Selection.new(selections)) : entries
+    rows = selections.any? ? selected(Selection.new(selections)) : self
     negated, positive = names.partition{|n| n.is_a?(NegatedDimension)}
     if negated.any? && positive.any?
       raise ArgumentError, "cannot mix projection and contraction in a single call"
@@ -76,7 +76,7 @@ class Namo
           positive.each_with_object({}){|name, hash| hash[name] = row[name]}
         end
       else
-        rows.map(&:to_h)
+        rows.data.dup
       end
     )
     carried = positive.any? ? @formulae.reject{|name, _| positive.include?(name)} : @formulae.dup

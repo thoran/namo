@@ -2,6 +2,13 @@
 
 ## 20261207
 
+0.32.15: ~ Namo#[]: The rows kept are no longer each built into a Row to take their Hash back.
+
+1. ~ Namo#[]: The rows selected, or every row where nothing is selected, are taken as they are stored, where each had been built into a Row and its Hash taken back out.
+2. ~ test/namo_test.rb: Given neither names nor selections, a Namo holds its rows in an Array of its own.
+3. ~ ROADMAP.md: + 0.32.15.
+4. ~ Namo::VERSION: /0.32.14/0.32.15/
+
 0.32.14: + Namo::Selection: Each selector is turned into a matcher once for a selection, rather than worked out for every row tested.
 
 1. + Namo::Selection: Turns each selector into a matcher, with Row#match?'s semantics: an Array by include?, a Range by cover?, a Proc called, a Regexp against to_s, and anything else by ==.
