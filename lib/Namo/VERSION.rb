@@ -2,5 +2,5 @@
 # Namo::VERSION
 
 class Namo
-  VERSION = '0.32.15'
+  VERSION = '0.32.16'
 end

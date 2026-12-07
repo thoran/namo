@@ -349,8 +349,14 @@ class Namo
     end
   end
 
+  # A selection naming no formula is matched against the stored rows, a Row
+  # answering a dimension which isn't a formula with the stored value regardless.
   def selected(selection)
-    select{|row| selection.match?(row)}
+    if selection.dimensions.none?{|dimension| @formulae.key?(dimension)}
+      return_class.new(@data.select{|row_data| selection.match?(row_data)}, formulae: @formulae.dup)
+    else
+      select{|row| selection.match?(row)}
+    end
   end
 
   def add_row(row)

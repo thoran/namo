@@ -642,6 +642,69 @@ describe Namo do
       end
     end
 
+    context "selection on data dimensions and on formulae alike" do
+      {
+        'a value' => [:product, 'Widget', [100, 150]],
+        'an Array' => [:quarter, ['Q1'], [100, 40]],
+        'a bounded Range' => [:quantity, 50..120, [100, 60]],
+        'an endless Range' => [:price, 20.0.., [40, 60]],
+        'a beginless Range' => [:quantity, ..100, [100, 40, 60]],
+        'a Proc' => [:quantity, ->(v){v > 50}, [100, 150, 60]],
+        'a Regexp' => [:product, /^G/, [40, 60]],
+        'a Regexp against a number' => [:price, /^10/, [100, 150]],
+        'nil on a missing dimension' => [:missing, nil, [100, 150, 40, 60]],
+      }.each do |kind, (dimension, coordinate, quantities)|
+        it "selects the same rows by #{kind} on a data dimension as on a formula giving its values" do
+          sales[:mirror] = proc{|row| row[dimension]}
+          _(sales[dimension => coordinate].values(:quantity)).must_equal quantities
+          _(sales[mirror: coordinate].values(:quantity)).must_equal quantities
+        end
+      end
+
+      it "selects as plain Ruby does by every kind on data dimensions at once" do
+        expected = sample_data.select do |row|
+          row[:product].match?(/^W/) && ['Q1', 'Q2'].include?(row[:quarter]) && (120..).cover?(row[:quantity]) && row[:price] == 10.0
+        end
+        _(sales[product: /^W/, quarter: ['Q1', 'Q2'], quantity: 120.., price: 10.0].data).must_equal expected
+      end
+
+      it "selects as plain Ruby does on data dimensions and formulae mixed, in either order" do
+        sales[:revenue] = proc{|row| row[:price] * row[:quantity]}
+        expected = sample_data.select{|row| row[:quarter] == 'Q1' && row[:price] * row[:quantity] >= 1000.0}
+        _(sales[quarter: 'Q1', revenue: 1000.0..].data).must_equal expected
+        _(sales[revenue: 1000.0.., quarter: 'Q1'].data).must_equal expected
+      end
+
+      it "calls a Proc selector once for each row reaching it, in order, after the selectors before it" do
+        seen = []
+        sales[product: 'Gadget', quantity: ->(v){seen << v}]
+        _(seen).must_equal [40, 60]
+      end
+
+      it "calls a Proc selector on a formula once for each row reaching it, after a data selector before it" do
+        sales[:revenue] = proc{|row| row[:price] * row[:quantity]}
+        seen = []
+        sales[quarter: 'Q2', revenue: ->(v){seen << v}]
+        _(seen).must_equal [1500.0, 1500.0]
+      end
+
+      it "selects through the formula where stored rows carry a key of the same name" do
+        sales[:doubled] = proc{|row| row[:quantity] * 2}
+        sales.data.each{|row| row[:doubled] = 0}
+        _(sales[doubled: 200].values(:quantity)).must_equal [100]
+      end
+
+      it "selects on a collection-scoped formula over the whole Namo" do
+        sales[:share] = proc{|row, namo| row[:quantity].to_f / namo.values(:quantity).sum}
+        _(sales[share: 0.3..].values(:quantity)).must_equal [150]
+      end
+
+      it "projects a collection-scoped formula over the rows selected" do
+        sales[:share] = proc{|row, namo| row[:quantity].to_f / namo.values(:quantity).sum}
+        _(sales[:quantity, :share, product: 'Widget'].values(:share)).must_equal [0.4, 0.6]
+      end
+    end
+
     context "neither names nor selections" do
       it "holds its rows in an Array of its own" do
         _(sales[].data).must_equal sales.data

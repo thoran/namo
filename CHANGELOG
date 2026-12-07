@@ -2,6 +2,13 @@
 
 ## 20261207
 
+0.32.16: ~ Namo#selected: A selection naming no formula is matched against the stored rows, building no Row.
+
+1. ~ Namo#selected: A selection naming no formula is matched against the stored Hashes, a Row answering a dimension which isn't a formula with the stored value regardless. One naming a formula is matched against Rows, as before.
+2. ~ test/namo_test.rb: Each kind of selector selects the same rows on a data dimension as on a formula giving its values; data dimensions and formulae mixed select as plain Ruby does, in either order; a Proc selector is called for the same rows; a formula wins over a stored key of its name; and a collection-scoped formula is selected on over the whole Namo and projected over the rows selected.
+3. ~ ROADMAP.md: + 0.32.16.
+4. ~ Namo::VERSION: /0.32.15/0.32.16/
+
 0.32.15: ~ Namo#[]: The rows kept are no longer each built into a Row to take their Hash back.
 
 1. ~ Namo#[]: The rows selected, or every row where nothing is selected, are taken as they are stored, where each had been built into a Row and its Hash taken back out.
