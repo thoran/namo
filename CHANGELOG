@@ -1,5 +1,16 @@
 # namo/CHANGELOG
 
+## 20261207
+
+0.32.14: + Namo::Selection: Each selector is turned into a matcher once for a selection, rather than worked out for every row tested.
+
+1. + Namo::Selection: Turns each selector into a matcher, with Row#match?'s semantics: an Array by include?, a Range by cover?, a Proc called, a Regexp against to_s, and anything else by ==.
+2. ~ Namo::Row#match?: Matches through a Namo::Selection.
+3. ~ Namo#[]: + #selected. A selection is turned into matchers once, rather than once for each row.
+4. + test/Namo/Selection_test.rb: Each kind of selector matches a Hash and a Row alike, a Row on a formula too, and a selection stops at the first dimension which doesn't match.
+5. ~ ROADMAP.md: + 0.32.14.
+6. ~ Namo::VERSION: /0.32.13/0.32.14/
+
 ## 20261109
 
 0.32.13: ~ README.md: A new section shows a Namo passed to statistics.rb, terminal-table, vega, and Polars-ruby.

@@ -25,20 +25,7 @@ class Namo
     end
 
     def match?(selections)
-      selections.all? do |dimension, coordinate|
-        case coordinate
-        when Array
-          coordinate.include?(self[dimension])
-        when Range
-          coordinate.cover?(self[dimension])
-        when Proc
-          coordinate.call(self[dimension])
-        when Regexp
-          coordinate.match?(self[dimension].to_s)
-        else
-          self[dimension] == coordinate
-        end
-      end
+      Selection.new(selections).match?(self)
     end
 
     def to_h

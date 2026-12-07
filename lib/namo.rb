@@ -5,6 +5,7 @@ require_relative './Namo/NegatedDimension'
 require_relative './Namo/Formulary'
 require_relative './Namo/Formulae'
 require_relative './Namo/Row'
+require_relative './Namo/Selection'
 require_relative './Namo/Collection'
 require_relative './Namo/Enumerable'
 require_relative './Namo/VERSION'
@@ -58,7 +59,7 @@ class Namo
   end
 
   def [](*names, **selections)
-    rows = selections.any? ? select{|row| row.match?(selections)} : entries
+    rows = selections.any? ? selected(Selection.new(selections)) : entries
     negated, positive = names.partition{|n| n.is_a?(NegatedDimension)}
     if negated.any? && positive.any?
       raise ArgumentError, "cannot mix projection and contraction in a single call"
@@ -346,6 +347,10 @@ class Namo
     derived_dimensions.reject do |dimension|
       rendered.any? && rendered.all?{|_, derived| derived.key?(dimension)}
     end
+  end
+
+  def selected(selection)
+    select{|row| selection.match?(row)}
   end
 
   def add_row(row)
