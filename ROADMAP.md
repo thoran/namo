@@ -1339,6 +1339,14 @@ The scope is fiber-local rather than in fiber storage (`Fiber[]`), because a new
 
 This is a patch rather than a minor version: the only change is that what could be read before 0.29.0 can be read again. Freezing as a supported state, with a deep freeze and the caching it allows, is still planned for 2.x.
 
+### 0.32.14 (2026-12-07): a formula's parameters are counted, not its arity
+
+Since 0.17.0 the required count was read off `arity`: `n` where it is non-negative, `-n - 1` where it is negative. A proc's arity leaves out its optional parameters, so `proc{|row, namo, period = 20|}` has an arity of 2 and was taken to want no arguments, `period` never being reachable. A lambda or method with an optional parameter has a negative arity, which was taken as a splat, so too many arguments passed Namo's check and met Ruby's own error, which counted the row and namo among them. And a formula taking no parameters was always handed the row, which a proc ignores and a lambda or method refuses.
+
+The counts now come from `parameters`: each `:req` is required, each `:opt` raises the maximum, and a `:rest` removes it. A proc is read as the lambda it would be (`parameters(lambda: true)`), since its own `parameters` mark every one optional, and a proc called with too few fills the rest with `nil`, which is what the count is there to prevent. A formula whose maximum is 0 is called with nothing. A callable which is neither a Proc nor a Method is read through its `call` method, so it needs only to respond to `call`, which is all `[]=` asks of it. The counts are worked out once for each callable and kept, since reading `parameters` on every access made a formula-heavy `values` more than twice as slow; what is kept describes the callable and nothing derived from the data.
+
+This is a patch rather than a minor version: every formula which gave a value before gives the same one, and what now works is what the README already said would.
+
 ### Summary
 
 The set operators (`+`, `-`, `&`, `|`, `^`), the comparison operators (`==`, `===`, `eql?`, `<`, `<=`, `>`, `>=`), and the composition operators (`*`, `**`, `/`) — `*` and `**` taking optional blocks for custom match refinement — together with selection (exact, array, range, proc, regex), projection, contraction, formulae (one-arity row-scoped, two-arity collection-scoped, and parameterised receiving arguments at access time, mixing freely), polymorphic assignment via `[]=` (a callable — proc, lambda, or `Method` — registers a formula, scalar broadcasts to every row, exclusive storage either way), data/formula exclusivity carried through projection (naming a derived dimension materialises it and drops the formula; omitting it carries the formula live) and composition (`*` and `**` refuse a data/formula name collision), the full inspection vocabulary (`dimensions`, `data_dimensions`, `derived_dimensions`, `coordinates`, `values`, `to_h`), Row value semantics (`==`, `eql?`, `hash`), the subset-returning Enumerable methods (`select`, `reject`, `sort_by`, `first`, `last`, `take`, `drop`, `take_while`, `drop_while`, `uniq`, `partition`) returning Namos, a constructor that takes data positionally or by keyword and carries an optional `name:`, `Namo::Collection` — a hierarchical aggregate of named member Namos, assembled with `<<` and queried through `summary`/`detail` views with lazy detail materialisation, `summary`/`as_summary` taking an optional block for a per-member reduction beyond a single named reducer — and `group_by`, the partition-side constructor that splits a Namo into a `Collection` (the mirror of assembling one), formularies (`Namo::Formulary`) — reusable modules of derived dimensions attached to a Namo at runtime through `attach`/`<<` (or `attach!`, the forceful sibling that evicts a colliding data column rather than raising) or mixed into a subclass through `include`, and removed by `detach` — the mutating family is `attach`/`attach!`/`detach` — resolving as first-class derived dimensions — and the polymorphic `<<` operator that appends the constituent appropriate to its receiver (a formulary or a data row to a base Namo, guarding a row against a data/formula name collision; a member to a `Collection`), give Namo a complete vocabulary for working with a single dataset, combining datasets that share the same dimensions, combining or decomposing datasets with different dimensions, composing named datasets into a queryable whole, partitioning one back into named pieces, and drawing on reusable libraries of derived dimensions, with Rows that behave correctly as Ruby values, cross-row computation that reflects the live state of the Namo it's asked through, and analytical chains that stay closed through filtering and ordering. The next phase is the 1.0.0 stable release.
@@ -1618,13 +1626,13 @@ require 'namo/core'     # opt out: 1.x explicit style, no method_missing on Row
 
 ### Bare name resolution
 
-Row resolves dimension names and formulae as bare method calls via `method_missing`, delegating to `self[name, *args]`. This eliminates hash access syntax from formulae:
+Row resolves dimension names and formulae as method calls via `method_missing`, delegating to `self[name, *args]`, which gives method-style access (`row.close`). Bare names go a step further, with no receiver at all (`close`): a formula taking no parameters is evaluated against the Row with `instance_eval`, so a receiver-less name reaches the same `method_missing`. Together they eliminate hash access syntax from formulae:
 
 ```ruby
 # 1.x style
 e[:price_to_book] = proc{|row| row[:close] / row[:book_value]}
 
-# 2.x with bare names via `method_missing` on Row
+# 2.x with method-style access via `method_missing` on Row
 e[:price_to_book] = proc{|row| row.close / row.book_value}
 
 # 2.x with bare names via `instance_eval` for arity-0 procs
@@ -1646,7 +1654,7 @@ Resolution order in `Row#method_missing`: formulae first, then row data, then `s
 
 ### `method_missing` on Namo for formula assignment
 
-Namo resolves formula assignment as bare method calls via `method_missing`, catching `name=` calls:
+Namo resolves method-style formula assignment via `method_missing`, catching `name=` calls:
 
 ```ruby
 e.price_to_book = proc{ close / book_value }
@@ -1832,9 +1840,9 @@ Scope of the 2.x caching work:
 
 Contingency: this work is gated on the **freeze semantics**, currently in the Open Questions section rather than a scheduled release. Caching attaches to freeze, so resolving the freeze semantics is a prerequisite for the caching workstream. If freeze lands before 2.x's performance phase, caching can attach to it directly; if the freeze semantics are still open when this work begins, settling them comes first.
 
-### Bare-name ergonomics on Collections
+### Method-style access on Collections
 
-`group_by(:symbol)` returns a `Namo::Collection` from 0.20.0; the return type is settled in 1.x. What 2.x adds is the bare-name resolution that makes aggregation over a Collection's members read cleanly:
+`group_by(:symbol)` returns a `Namo::Collection` from 0.20.0; the return type is settled in 1.x. What 2.x adds is the method-style access that makes aggregation over a Collection's members read cleanly:
 
 ```ruby
 # 1.x — works, but explicit
@@ -1844,11 +1852,11 @@ namo.group_by(:symbol).summary(:close, reducer: :mean)
 # 1.x — explicit member-wise computation
 namo.group_by(:symbol).members.map{|n| n.values(:close).sum / n.count}
 
-# 2.x — bare names make member-wise computation read cleanly
+# 2.x — method-style access makes member-wise computation read cleanly
 namo.group_by(:symbol).members.map{|n| n.close.sum / n.count}
 ```
 
-The return-type change (`group_by` → `Collection`) is *not* a 2.x concern — it landed at 0.20.0, gated on `Collection` at 0.18.0. 2.x only contributes the bare-name reading on the resulting members. The conceptual model was already unified in 1.x: assembly and partition both produce a `Collection`; bare names make the post-partition computation as ergonomic as the pre-partition selection.
+The return-type change (`group_by` → `Collection`) is *not* a 2.x concern — it landed at 0.20.0, gated on `Collection` at 0.18.0. 2.x only contributes the method-style reading on the resulting members. The conceptual model was already unified in 1.x: assembly and partition both produce a `Collection`; method-style access makes the post-partition computation as ergonomic as the pre-partition selection.
 
 ### Finite module
 
@@ -2263,7 +2271,7 @@ Related: Hashie::Mash's long history of problems with method names that collide 
 
 - Maintain a safelist of Ruby method names that `method_missing` won't intercept.
 - Warn when a dimension name collides with a built-in.
-- Always allow hash-style access (`row[:class]`) as a fallback when bare name access is blocked.
+- Always allow hash-style access (`row[:class]`) as a fallback when method-style access is blocked.
 - Document the risk and accept it — dimension names like `class` and `method` are unlikely in practice.
 
 ### Operator return types with subclasses

@@ -75,6 +75,11 @@ describe Namo::Row do
       _(row[:dim]).must_equal 42
     end
 
+    it "calls a lambda with no parameters" do
+      formulae[:dim] = ->{42}
+      _(row[:dim]).must_equal 42
+    end
+
     it "takes the one-arity path for a negative-arity proc" do
       seen_rest = nil
       formulae[:dim] = proc{|r, *rest| seen_rest = rest; 1}
@@ -136,6 +141,18 @@ describe Namo::Row do
       _(seen).must_equal :fallback
     end
 
+    it "gives a proc's optional parameter after namo its argument, or leaves its default" do
+      formulae[:dim] = proc{|r, n, factor = 2| r[:price] * factor}
+      _(contextual_row[:dim]).must_equal 20.0
+      _(contextual_row[:dim, 3]).must_equal 30.0
+    end
+
+    it "gives a lambda's optional parameter after namo its argument, or leaves its default" do
+      formulae[:dim] = ->(r, n, factor = 2){r[:price] * factor}
+      _(contextual_row[:dim]).must_equal 20.0
+      _(contextual_row[:dim, 3]).must_equal 30.0
+    end
+
     it "lets a row-scoped formula call a parameterised formula with arguments" do
       formulae[:metric] = ->(r, n, field, factor){r[field] * factor}
       formulae[:double_quantity] = ->(r){r[:metric, :quantity, 2]}
@@ -174,6 +191,24 @@ describe Namo::Row do
       formulae[:metric] = proc{|r, n, field, *rest| r[field]}
       error = _(proc{contextual_row[:metric]}).must_raise ArgumentError
       _(error.message).must_equal "wrong number of arguments for :metric (given 0, expected 1+)"
+    end
+
+    it "raises when a lambda with an optional parameter is given too many arguments" do
+      formulae[:metric] = ->(r, n, field, period = 20){r[field] * period}
+      error = _(proc{contextual_row[:metric, :price, 20, 1]}).must_raise ArgumentError
+      _(error.message).must_equal "wrong number of arguments for :metric (given 3, expected 1..2)"
+    end
+
+    it "raises when a proc with an optional parameter is given too many arguments" do
+      formulae[:metric] = proc{|r, n, field, period = 20| r[field] * period}
+      error = _(proc{contextual_row[:metric, :price, 20, 1]}).must_raise ArgumentError
+      _(error.message).must_equal "wrong number of arguments for :metric (given 3, expected 1..2)"
+    end
+
+    it "raises when arguments are given for a formula with no parameters" do
+      formulae[:constant] = ->{42}
+      error = _(proc{row[:constant, 1]}).must_raise ArgumentError
+      _(error.message).must_equal "wrong number of arguments for :constant (given 1, expected 0)"
     end
 
     it "raises when arguments are given for a data dimension" do

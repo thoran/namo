@@ -78,18 +78,26 @@ class Namo
 
     def expected_argument_counts(name)
       return [0, 0] unless @formulae.key?(name)
-      count = @formulae.required_parameter_count(name)
-      return [0, 0] unless count >= 2
-      minimum = count - 2
-      maximum = @formulae[name].arity >= 0 ? minimum : nil
-      [minimum, maximum]
+      required = @formulae.required_parameter_count(name)
+      return [0, 0] unless required >= 2
+      maximum = @formulae.maximum_parameter_count(name)
+      [required - 2, maximum && maximum - 2]
     end
 
     def raise_unless_expected_arguments(name, arguments)
       minimum, maximum = expected_argument_counts(name)
       return if arguments.length >= minimum && (maximum.nil? || arguments.length <= maximum)
-      expected = maximum.nil? ? "#{minimum}+" : minimum.to_s
-      raise ArgumentError, "wrong number of arguments for #{name.inspect} (given #{arguments.length}, expected #{expected})"
+      raise ArgumentError, "wrong number of arguments for #{name.inspect} (given #{arguments.length}, expected #{expected_arguments(minimum, maximum)})"
+    end
+
+    def expected_arguments(minimum, maximum)
+      if maximum.nil?
+        "#{minimum}+"
+      elsif maximum > minimum
+        "#{minimum}..#{maximum}"
+      else
+        minimum.to_s
+      end
     end
   end
 end

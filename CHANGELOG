@@ -1,5 +1,21 @@
 # namo/CHANGELOG
 
+## 20261207
+
+0.32.14: ~ Namo::Formulae: A proc's optional parameter after namo can be given its argument, and a formula taking no parameters is called with none.
+
+1. ~ Namo::Formulae#required_parameter_count: Counted from the formula's parameters, a proc's read as a lambda's would be, rather than from its arity, which for a proc leaves out optional parameters. A callable which is neither a Proc nor a Method is read through its call method, so it no longer needs an arity. The counts are kept for each callable, since parameters is slower to read than arity.
+2. + Namo::Formulae#maximum_parameter_count: The number of parameters a formula takes, or nil where it has a splat.
+3. ~ Namo::Formulae#derive: A formula taking no parameters is called with none. A lambda or method taking none raised on being given the row. - #collection_scoped?.
+4. ~ Namo::Row#expected_argument_counts: The maximum comes from Formulae#maximum_parameter_count, so a proc's optional parameter after namo can be given its argument, and a lambda or method given too many raises Namo's ArgumentError rather than Ruby's, which counted the row and namo among the arguments.
+5. ~ Namo::Row#raise_unless_expected_arguments: + #expected_arguments. A formula with an optional parameter expects a range of counts, as 1..2.
+6. ~ Namo#requires_arguments?: It asks Formulae#required_parameter_count. - Namo#required_parameter_count.
+7. ~ test/Namo/Formulae_test.rb, test/Namo/Row_test.rb: Optional parameters of procs, lambdas, and formulary methods, formulae taking no parameters, and a callable answering call alone are tested.
+8. ~ README.md: In "Parameterised formulae", a proc's parameters are counted as a lambda's, an optional parameter after namo can be given, a formula taking none is called with none, and the expected count is a range where there's an optional parameter. "Cross-row formulae" speaks of parameters rather than arity.
+9. ~ ROADMAP.md: The 0.32.14 change is described.
+10. ~ ROADMAP.md: In 2.x, a name with a receiver (`row.close`, `n.close`, `e.sma = proc{}`) is method-style access, and a bare name is one with none (`close`). "Bare-name ergonomics on Collections" is now "Method-style access on Collections".
+11. ~ Namo::VERSION: /0.32.13/0.32.14/
+
 ## 20261109
 
 0.32.13: ~ README.md: A new section shows a Namo passed to statistics.rb, terminal-table, vega, and Polars-ruby.

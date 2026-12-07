@@ -400,12 +400,7 @@ class Namo
   end
 
   def requires_arguments?(name)
-    formula = @formulae[name]
-    !!formula && required_parameter_count(formula) > 2
-  end
-
-  def required_parameter_count(formula)
-    formula.arity >= 0 ? formula.arity : -formula.arity - 1
+    @formulae.key?(name) && @formulae.required_parameter_count(name) > 2
   end
 
   def raise_unless_namo(other)

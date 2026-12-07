@@ -51,6 +51,29 @@ describe Namo::Formulae do
       formulae[:scaled] = ->(r, n, factor){r[:price] * factor}
       _(formulae.derive(:scaled, row, Object.new, 3)).must_equal 30.0
     end
+
+    it "calls a lambda with no parameters with no arguments" do
+      formulae[:constant] = ->{42}
+      _(formulae.derive(:constant, row, nil)).must_equal 42
+    end
+
+    it "calls a lambda whose only parameter is optional with the row" do
+      formulae[:optional_row] = ->(r = nil){r}
+      _(formulae.derive(:optional_row, row, nil)).must_be_same_as row
+    end
+
+    it "gives a proc's optional parameter after namo its argument" do
+      formulae[:tuned] = proc{|r, n, factor = 2| r[:price] * factor}
+      _(formulae.derive(:tuned, row, Object.new)).must_equal 20.0
+      _(formulae.derive(:tuned, row, Object.new, 3)).must_equal 30.0
+    end
+
+    it "resolves a callable which responds to call alone" do
+      callable = Object.new
+      def callable.call(r); r[:price] * 2; end
+      formulae[:doubled] = callable
+      _(formulae.derive(:doubled, row, nil)).must_equal 20.0
+    end
   end
 
   describe "#required_parameter_count" do
@@ -71,6 +94,58 @@ describe Namo::Formulae do
     it "excludes the splat when counting a variadic formula" do
       formulae[:variadic] = ->(r, n, *rest){rest}
       _(formulae.required_parameter_count(:variadic)).must_equal 2
+    end
+
+    it "excludes an optional parameter of a lambda" do
+      formulae[:tuned] = ->(r, n, factor = 2){factor}
+      _(formulae.required_parameter_count(:tuned)).must_equal 2
+    end
+
+    it "excludes an optional parameter of a proc" do
+      formulae[:tuned] = proc{|r, n, factor = 2| factor}
+      _(formulae.required_parameter_count(:tuned)).must_equal 2
+    end
+
+    it "counts a proc's parameters as a lambda's, every one being required" do
+      formulae[:context] = proc{|r, n| n}
+      _(formulae.required_parameter_count(:context)).must_equal 2
+    end
+
+    it "counts the numbered parameters of a proc" do
+      formulae[:context] = proc{_2}
+      _(formulae.required_parameter_count(:context)).must_equal 2
+    end
+
+    it "counts no parameters" do
+      formulae[:constant] = ->{42}
+      _(formulae.required_parameter_count(:constant)).must_equal 0
+    end
+  end
+
+  describe "#maximum_parameter_count" do
+    it "is the required count for a formula with no optionals" do
+      formulae[:scaled] = ->(r, n, factor){r[:price] * factor}
+      _(formulae.maximum_parameter_count(:scaled)).must_equal 3
+    end
+
+    it "includes an optional parameter of a lambda" do
+      formulae[:tuned] = ->(r, n, factor = 2){factor}
+      _(formulae.maximum_parameter_count(:tuned)).must_equal 3
+    end
+
+    it "includes an optional parameter of a proc" do
+      formulae[:tuned] = proc{|r, n, factor = 2| factor}
+      _(formulae.maximum_parameter_count(:tuned)).must_equal 3
+    end
+
+    it "is nil for a formula with a splat" do
+      formulae[:variadic] = ->(r, n, *rest){rest}
+      _(formulae.maximum_parameter_count(:variadic)).must_be_nil
+    end
+
+    it "is 0 for a formula with no parameters" do
+      formulae[:constant] = ->{42}
+      _(formulae.maximum_parameter_count(:constant)).must_equal 0
     end
   end
 
@@ -326,6 +401,14 @@ describe Namo::Formulae do
       it "excludes the splat for a variadic formulary method" do
         _(attached.required_parameter_count(:windowed)).must_equal 2
       end
+
+      it "excludes an optional parameter of a formulary method" do
+        tuning = Module.new do
+          include Namo::Formulary
+          def tuned(row, namo, factor = 2); factor; end
+        end
+        _(Namo::Formulae.new.attach(tuning).required_parameter_count(:tuned)).must_equal 2
+      end
     end
 
     describe "#derive" do
@@ -336,6 +419,24 @@ describe Namo::Formulae do
       it "resolves a two-arity formulary method with the namo context" do
         namo = Object.new
         _(attached.derive(:echo_namo, {buys: 60, sells: 40}, namo)).must_be_same_as namo
+      end
+
+      it "calls a formulary method with no parameters with no arguments" do
+        constants = Module.new do
+          include Namo::Formulary
+          def constant; 42; end
+        end
+        _(Namo::Formulae.new.attach(constants).derive(:constant, {buys: 60, sells: 40}, nil)).must_equal 42
+      end
+
+      it "gives a formulary method's optional parameter after namo its argument" do
+        tuning = Module.new do
+          include Namo::Formulary
+          def tuned(row, namo, factor = 2); row[:buys] * factor; end
+        end
+        formulae = Namo::Formulae.new.attach(tuning)
+        _(formulae.derive(:tuned, {buys: 60, sells: 40}, Object.new)).must_equal 120
+        _(formulae.derive(:tuned, {buys: 60, sells: 40}, Object.new, 3)).must_equal 180
       end
 
       it "raises when a two-arity formulary method has no namo context" do

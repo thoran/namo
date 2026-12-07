@@ -712,7 +712,7 @@ The projection list is the selector: name a derived dimension for a snapshot, om
 
 #### Cross-row formulae
 
-A formula's arity selects its calling convention. A proc with **one** parameter receives the row, as above. A proc with **two** parameters receives `(row, namo)`, where `namo` is the Namo the row belongs to — so the formula can reach beyond the current row to the rest of the collection. That's what cross-row computation needs: moving windows, ranks, running totals, anything whose value depends on the row's neighbours.
+A formula's parameters select its calling convention. A proc with **one** parameter receives the row, as above. A proc with **two** parameters receives `(row, namo)`, where `namo` is the Namo the row belongs to — so the formula can reach beyond the current row to the rest of the collection. That's what cross-row computation needs: moving windows, ranks, running totals, anything whose value depends on the row's neighbours.
 
 A simple moving average reads the surrounding rows through `namo`:
 
@@ -752,9 +752,9 @@ prices.last[:sma, :close, 20]    # 20-period moving average of close
 prices.last[:sma, :volume, 50]   # 50-period moving average of volume
 ```
 
-The number of *required* parameters decides a formula's calling convention. One means row-scoped, two or more means collection-scoped, and everything past the second receives the arguments given at the call site. A trailing splat or optional after `(row, namo)` makes the arguments optional — `proc{|row, namo, *fields|}` accepts any number, including none. A proc whose second parameter is optional (`->(row, namo = nil){...}`) requires only one, so it stays row-scoped.
+The number of *required* parameters decides a formula's calling convention. None or one means row-scoped, two or more means collection-scoped, and everything past the second receives the arguments given at the call site. A proc's parameters are counted as a lambda's would be, so each one without a default is required. A trailing splat or optional after `(row, namo)` makes the arguments optional — `proc{|row, namo, *fields|}` accepts any number, including none, and `proc{|row, namo, period = 20|}` none or one. A proc whose second parameter is optional (`->(row, namo = nil){...}`) requires only one, so it stays row-scoped. A formula taking no parameters at all, such as `->{42}` or a formulary method `def answer; 42; end`, is called with none.
 
-Argument counts are enforced. Asking with the wrong number — too few for the formula's parameters, too many for a fixed-arity proc, or any at all for a data dimension or an unparameterised formula — raises an `ArgumentError` stating the counts, rather than letting `nil` flow into the formula body:
+Argument counts are enforced. Asking with the wrong number — too few for the formula's parameters, too many for a formula without a splat, or any at all for a data dimension or an unparameterised formula — raises an `ArgumentError` stating the counts (`expected 1..2` where the formula has an optional, `expected 1+` where it has a splat), rather than letting `nil` flow into the formula body:
 
 ```ruby
 prices.last[:sma]            # ArgumentError: wrong number of arguments for :sma (given 0, expected 2)

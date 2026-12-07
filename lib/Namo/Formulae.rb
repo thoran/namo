@@ -35,17 +35,23 @@ class Namo
 
     def derive(name, row, namo, *arguments)
       formula = self[name]
-      if collection_scoped?(name)
+      required, maximum = parameter_counts(name)
+      if required >= 2
         raise_unless_namo_context(name, namo)
         formula.call(row, namo, *arguments)
+      elsif maximum == 0
+        formula.call
       else
         formula.call(row)
       end
     end
 
     def required_parameter_count(name)
-      formula = self[name]
-      formula.arity >= 0 ? formula.arity : -formula.arity - 1
+      parameter_counts(name).first
+    end
+
+    def maximum_parameter_count(name)
+      parameter_counts(name).last
     end
 
     def keys
@@ -105,6 +111,7 @@ class Namo
 
     def initialize(store = {})
       @store = store
+      @parameter_counts = {}.compare_by_identity
     end
 
     def host
@@ -124,8 +131,25 @@ class Namo
       end
     end
 
-    def collection_scoped?(name)
-      required_parameter_count(name) >= 2
+    def parameter_counts(name)
+      formula = self[name]
+      @parameter_counts[formula] ||= counted_parameters(parameters_of(formula).map(&:first))
+    end
+
+    def counted_parameters(kinds)
+      required = kinds.count(:req)
+      return [required, nil] if kinds.include?(:rest)
+      [required, required + kinds.count(:opt)]
+    end
+
+    # A proc's own parameters mark everything optional, and its arity ignores
+    # optionals, so it is read as the lambda it would be.
+    def parameters_of(formula)
+      case formula
+      when Proc; formula.parameters(lambda: true)
+      when Method; formula.parameters
+      else formula.method(:call).parameters
+      end
     end
 
     def raise_unless_namo_context(name, namo)
