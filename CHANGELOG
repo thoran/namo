@@ -2,6 +2,12 @@
 
 ## 20261207
 
+0.32.18: ~ Namo::Row#raise_unless_expected_arguments: A formula wanting no arguments and given none isn't counted.
+
+1. ~ Namo::Row#raise_unless_expected_arguments: Returns at once for a formula wanting no arguments and given none.
+2. ~ ROADMAP.md: + 0.32.18.
+3. ~ Namo::VERSION: /0.32.17/0.32.18/
+
 0.32.17: ~ Namo::Row#[]: A name which isn't a formula, given no arguments, answers with the stored value before formulae are looked at or arguments counted.
 
 1. ~ Namo::Row#[]: Returns the stored value at once for a name which isn't a formula, given no arguments. - the branch reading a stored value after arguments were counted, which nothing reached.

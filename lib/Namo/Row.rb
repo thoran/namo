@@ -70,6 +70,7 @@ class Namo
     end
 
     def raise_unless_expected_arguments(name, arguments)
+      return if arguments.empty? && @formulae.required_parameter_count(name) <= 2
       minimum, maximum = expected_argument_counts(name)
       return if arguments.length >= minimum && (maximum.nil? || arguments.length <= maximum)
       expected = maximum.nil? ? "#{minimum}+" : minimum.to_s
