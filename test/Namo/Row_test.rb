@@ -38,6 +38,11 @@ describe Namo::Row do
       formulae[:profit] = proc{|r| r[:revenue] - r[:cost]}
       _(row[:profit]).must_equal 600.0
     end
+
+    it "reads a formula over a stored key of the same name" do
+      formulae[:price] = proc{|r| 99.0}
+      _(row[:price]).must_equal 99.0
+    end
   end
 
   describe "constructor" do
@@ -195,6 +200,11 @@ describe Namo::Row do
 
     it "raises when arguments are given for a missing dimension" do
       error = _(proc{row[:missing, 1]}).must_raise ArgumentError
+      _(error.message).must_equal "wrong number of arguments for :missing (given 1, expected 0)"
+    end
+
+    it "raises when a nil argument is given for a missing dimension" do
+      error = _(proc{row[:missing, nil]}).must_raise ArgumentError
       _(error.message).must_equal "wrong number of arguments for :missing (given 1, expected 0)"
     end
   end

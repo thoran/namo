@@ -2,6 +2,13 @@
 
 ## 20261207
 
+0.32.17: ~ Namo::Row#[]: A name which isn't a formula, given no arguments, answers with the stored value before formulae are looked at or arguments counted.
+
+1. ~ Namo::Row#[]: Returns the stored value at once for a name which isn't a formula, given no arguments. - the branch reading a stored value after arguments were counted, which nothing reached.
+2. ~ test/Namo/Row_test.rb: A formula is read over a stored key of its name, and a nil argument for a missing dimension raises.
+3. ~ ROADMAP.md: + 0.32.17.
+4. ~ Namo::VERSION: /0.32.16/0.32.17/
+
 0.32.16: ~ Namo#selected: A selection naming no formula is matched against the stored rows, building no Row.
 
 1. ~ Namo#selected: A selection naming no formula is matched against the stored Hashes, a Row answering a dimension which isn't a formula with the stored value regardless. One naming a formula is matched against Rows, as before.

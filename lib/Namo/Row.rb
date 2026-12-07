@@ -4,12 +4,9 @@
 class Namo
   class Row
     def [](name, *arguments)
+      return @row[name] if arguments.empty? && !@formulae.key?(name)
       raise_unless_expected_arguments(name, arguments)
-      if @formulae.key?(name)
-        @formulae.derive(name, self, @namo, *arguments)
-      else
-        @row[name]
-      end
+      @formulae.derive(name, self, @namo, *arguments)
     end
 
     def ==(other)
